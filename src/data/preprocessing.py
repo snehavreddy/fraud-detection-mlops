@@ -1,4 +1,3 @@
-
 """Leakage-safe preprocessing and feature selection."""
 
 import logging
@@ -8,7 +7,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +30,13 @@ def feature_frame(frame: pd.DataFrame) -> pd.DataFrame:
         *features.shape,
     )
 
-    return features.replace({None: float("nan")})
+    return features.replace({None: np.nan})
+
+
+def _convert_to_float32(values: np.ndarray) -> np.ndarray:
+    """Convert numeric feature arrays to float32 to reduce memory usage."""
+
+    return values.astype(np.float32, copy=False)
 
 
 def build_preprocessor(frame: pd.DataFrame) -> ColumnTransformer:
@@ -45,23 +50,45 @@ def build_preprocessor(frame: pd.DataFrame) -> ColumnTransformer:
     transformers = []
 
     if numeric_columns:
-        numeric_pipeline = Pipeline([
-            ("impute", SimpleImputer(strategy="median")),
-            ("scale", StandardScaler()),
-        ])
+        numeric_pipeline = Pipeline(
+            [
+                (
+                    "float32",
+                    FunctionTransformer(
+                        _convert_to_float32,
+                        feature_names_out="one-to-one",
+                    ),
+                ),
+                ("impute", SimpleImputer(strategy="median")),
+                ("scale", StandardScaler()),
+            ]
+        )
+
         transformers.append(("numeric", numeric_pipeline, numeric_columns))
 
     if categorical_columns:
-        categorical_pipeline = Pipeline([
-            ("impute", SimpleImputer(
-                strategy="most_frequent",
-                missing_values=np.nan,
-            )),
-            ("encode", OneHotEncoder(
-                handle_unknown="ignore",
-                min_frequency=5,
-            )),
-        ])
+        categorical_pipeline = Pipeline(
+            [
+                (
+                    "impute",
+                    SimpleImputer(
+                        strategy="most_frequent",
+                        missing_values=np.nan,
+                    ),
+                ),
+                (
+                    "encode",
+                    OneHotEncoder(
+                        handle_unknown="ignore",
+                        min_frequency=20,
+                        max_categories=100,
+                        sparse_output=True,
+                        dtype=np.float32,
+                    ),
+                ),
+            ]
+        )
+
         transformers.append(("categorical", categorical_pipeline, categorical_columns))
 
     if not transformers:
@@ -76,5 +103,6 @@ def build_preprocessor(frame: pd.DataFrame) -> ColumnTransformer:
     return ColumnTransformer(
         transformers,
         remainder="drop",
+        sparse_threshold=1.0,
         verbose_feature_names_out=False,
     )

@@ -1,4 +1,3 @@
-
 """Dataset discovery, loading, and identity-data integration."""
 
 import logging
@@ -16,6 +15,23 @@ from src.utils.config import load_config
 logger = logging.getLogger(__name__)
 
 
+def _normalize_identity_columns(identity: pd.DataFrame) -> pd.DataFrame:
+    """Normalize IEEE-CIS identity column names across train and test data."""
+
+    identity = identity.copy()
+
+    rename_map = {
+        column: column.replace("-", "_") for column in identity.columns if column.startswith("id-")
+    }
+
+    identity = identity.rename(columns=rename_map)
+
+    if identity.columns.duplicated().any():
+        raise ValueError("Identity column normalization created duplicate column names.")
+
+    return identity
+
+
 def _merge_identity(
     transactions: pd.DataFrame,
     identity_path: Path,
@@ -24,12 +40,22 @@ def _merge_identity(
     """Validate and merge identity records without dropping transactions."""
 
     if not identity_path.exists():
-        raise FileNotFoundError(
-            f"Identity dataset not found: {identity_path}"
-        )
+        raise FileNotFoundError(f"Identity dataset not found: {identity_path}")
 
     identity = pd.read_csv(identity_path)
+    identity = _normalize_identity_columns(identity)
+
     validate_identity(identity)
+
+    transaction_ids = set(transactions["TransactionID"])
+    identity_ids = set(identity["TransactionID"])
+
+    orphan_identity_ids = identity_ids - transaction_ids
+
+    if orphan_identity_ids:
+        raise ValueError(
+            f"{len(orphan_identity_ids)} identity records have no " "matching transaction."
+        )
 
     if require_complete_match:
         validate_dataset_relationship(transactions, identity)
@@ -42,9 +68,11 @@ def _merge_identity(
     )
 
     logger.info(
-        "Merged identity data: %d transactions, %d identity records.",
+        "Merged identity data: %d transactions, %d identity records, "
+        "%d transactions without identity.",
         len(transactions),
         len(identity),
+        len(transactions) - len(identity),
     )
 
     return merged
@@ -93,14 +121,13 @@ def load_transactions(source: str = "synthetic") -> pd.DataFrame:
             data = _merge_identity(transactions, identity_path)
         else:
             logger.warning(
-                "Real identity dataset not found. Continuing without identity features."
+                "Real identity dataset not found. " "Continuing without identity features."
             )
             data = transactions
 
     else:
         raise ValueError(
-            f"Unsupported data source: {source!r}. "
-            "Choose 'synthetic', 'real', or 'ieee-cis'."
+            f"Unsupported data source: {source!r}. " "Choose 'synthetic', 'real', or 'ieee-cis'."
         )
 
     logger.info(
@@ -122,18 +149,14 @@ def load_test_transactions() -> pd.DataFrame:
     identity_path = raw_dir / "test_identity.csv"
 
     if not transaction_path.exists():
-        raise FileNotFoundError(
-            f"Optional competition test dataset not found: {transaction_path}"
-        )
+        raise FileNotFoundError(f"Optional competition test dataset not found: {transaction_path}")
 
     transactions = pd.read_csv(transaction_path)
 
     if identity_path.exists():
         transactions = _merge_identity(transactions, identity_path)
     else:
-        logger.warning(
-            "Test identity dataset not found. Continuing without identity features."
-        )
+        logger.warning("Test identity dataset not found. " "Continuing without identity features.")
 
     logger.info(
         "Loaded %d competition test transactions.",
