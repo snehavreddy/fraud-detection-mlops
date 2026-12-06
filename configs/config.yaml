@@ -1,0 +1,23 @@
+project:
+  name: fraud-detection-mlops
+  random_seed: 42
+  data_source: synthetic
+  target: isFraud
+  id_column: TransactionID
+  threshold: 0.50
+  sample_rows: 30000
+paths:
+  raw: data/raw
+  synthetic: data/synthetic
+  processed: data/processed
+  artifacts: artifacts
+  reports: reports
+  database: data/predictions.db
+training:
+  test_size: 0.20
+  validation_size: 0.20
+  n_estimators: 160
+  max_depth: 12
+  xgb_n_estimators: 180
+  xgb_max_depth: 6
+  tune_trials: 10

@@ -1,0 +1,56 @@
+{
+    "report_generated_at": "2026-12-06T13:28:06.469894+00:00",
+    "data_source": "synthetic",
+    "random_seed": 42,
+    "datasets": {
+        "transactions": {
+            "rows": 30000,
+            "expected_rows": 30000,
+            "row_count_matches_config": true,
+            "columns": 12,
+            "missing_values_total": 34674,
+            "missing_values_by_column": {
+                "TransactionID": 0,
+                "TransactionDT": 0,
+                "TransactionAmt": 0,
+                "ProductCD": 0,
+                "card4": 7563,
+                "card6": 10038,
+                "card1": 0,
+                "addr1": 7331,
+                "dist1": 0,
+                "P_emaildomain": 7598,
+                "DeviceType": 2144,
+                "isFraud": 0
+            },
+            "duplicate_transaction_ids": 0
+        },
+        "identity": {
+            "rows": 30000,
+            "columns": 4,
+            "missing_values_total": 2144,
+            "missing_values_by_column": {
+                "TransactionID": 0,
+                "id_01": 0,
+                "id_02": 0,
+                "DeviceInfo": 2144
+            },
+            "duplicate_transaction_ids": 0
+        }
+    },
+    "fraud_distribution": {
+        "legitimate": 29750,
+        "legitimate_percentage": 99.17,
+        "fraud": 250,
+        "fraud_percentage": 0.83
+    },
+    "dataset_relationship": {
+        "matching_transaction_ids": 30000,
+        "transaction_identity_ids_match": true
+    },
+    "validation_checks": {
+        "transaction_validation": "PASSED",
+        "identity_validation": "PASSED",
+        "dataset_relationship": "PASSED"
+    }
+}
