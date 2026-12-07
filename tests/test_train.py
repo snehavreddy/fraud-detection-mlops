@@ -1,4 +1,4 @@
-"""Tests for source-aware training splits and model selection."""
+"""Tests for IEEE-CIS training splits and model selection."""
 
 import pandas as pd
 import pytest
@@ -31,46 +31,14 @@ def sample_transactions():
     )
 
 
-def test_synthetic_source_uses_stratified_random_split(
+def test_ieee_cis_source_uses_chronological_split(
     sample_transactions,
     split_config,
 ):
-    """Synthetic data should be split randomly with stratified labels."""
+    """IEEE-CIS data must preserve chronological partition order."""
     train, validation, test = _split_data(
         sample_transactions,
-        "synthetic",
-        split_config,
-    )
-
-    assert len(train) == 60
-    assert len(validation) == 20
-    assert len(test) == 20
-
-    assert train["isFraud"].nunique() == 2
-    assert validation["isFraud"].nunique() == 2
-    assert test["isFraud"].nunique() == 2
-
-    assert train["TransactionID"].is_unique
-    assert validation["TransactionID"].is_unique
-    assert test["TransactionID"].is_unique
-
-    all_ids = (
-        set(train["TransactionID"]) | set(validation["TransactionID"]) | set(test["TransactionID"])
-    )
-
-    assert all_ids == set(sample_transactions["TransactionID"])
-
-
-@pytest.mark.parametrize("source", ["real", "ieee-cis"])
-def test_real_source_uses_chronological_split(
-    sample_transactions,
-    split_config,
-    source,
-):
-    """Real IEEE-CIS data must preserve chronological partition order."""
-    train, validation, test = _split_data(
-        sample_transactions,
-        source,
+        "ieee-cis",
         split_config,
     )
 
@@ -84,6 +52,12 @@ def test_real_source_uses_chronological_split(
     assert train["isFraud"].nunique() == 2
     assert validation["isFraud"].nunique() == 2
     assert test["isFraud"].nunique() == 2
+
+    all_ids = (
+        set(train["TransactionID"]) | set(validation["TransactionID"]) | set(test["TransactionID"])
+    )
+
+    assert all_ids == set(sample_transactions["TransactionID"])
 
 
 def test_split_rejects_unsupported_source(
@@ -114,7 +88,7 @@ def test_split_rejects_invalid_partition_sizes(
     with pytest.raises(ValueError, match="sum to less than 1"):
         _split_data(
             sample_transactions,
-            "synthetic",
+            "ieee-cis",
             config,
         )
 

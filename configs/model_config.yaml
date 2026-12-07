@@ -1,0 +1,9 @@
+baseline:
+  name: logistic_regression
+  class_weight: balanced
+strong:
+  name: random_forest
+  n_estimators: 160
+  max_depth: 12
+  min_samples_leaf: 3
+  class_weight: balanced_subsample

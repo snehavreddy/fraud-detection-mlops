@@ -1,0 +1,44 @@
+
+stages:
+  train:
+    cmd: uv run python -m src.models.train
+
+    deps:
+      - src/models/train.py
+      - src/models/evaluate.py
+      - src/data/ingestion.py
+      - src/data/validation.py
+      - src/data/preprocessing.py
+      - src/data/splitting.py
+      - src/features/build_features.py
+      - src/utils/config.py
+      - src/utils/logging_config.py
+      - data/raw/train_transaction.csv
+      - data/raw/train_identity.csv
+
+    params:
+      - configs/config.yaml:
+          - project.random_seed
+          - project.threshold
+          - training.test_size
+          - training.validation_size
+          - training.n_estimators
+          - training.max_depth
+          - training.xgb_n_estimators
+          - training.xgb_max_depth
+
+    outs:
+      - artifacts/model_bundle.joblib
+      - artifacts/logistic_regression.joblib
+      - artifacts/random_forest.joblib
+      - artifacts/xgboost.joblib
+
+    metrics:
+      - reports/logistic_regression_evaluation.json:
+          cache: false
+      - reports/random_forest_evaluation.json:
+          cache: false
+      - reports/xgboost_evaluation.json:
+          cache: false
+      - reports/selected_evaluation.json:
+          cache: false

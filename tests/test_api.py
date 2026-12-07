@@ -1,5 +1,6 @@
 """FastAPI readiness and dashboard serving tests."""
 from fastapi.testclient import TestClient
+
 from src.api.main import app
 
 client = TestClient(app)

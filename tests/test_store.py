@@ -1,6 +1,7 @@
 """SQLite persistence tests."""
 from src.database.prediction_store import PredictionStore
 
+
 def test_store_roundtrip(tmp_path):
     """Stored prediction appears in history and summary."""
     store = PredictionStore(str(tmp_path / "p.db"))

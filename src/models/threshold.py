@@ -65,10 +65,6 @@ def optimize_threshold(source: str = "ieee-cis") -> dict:
     x_train = feature_frame(train_data)
     x_validation = feature_frame(validation_data)
 
-    if source == "synthetic":
-        x_train = x_train.drop(columns=["TransactionDT"], errors="ignore")
-        x_validation = x_validation.drop(columns=["TransactionDT"], errors="ignore")
-
     del train_data, validation_data
     gc.collect()
 
@@ -196,7 +192,7 @@ def optimize_threshold(source: str = "ieee-cis") -> dict:
         mlflow.log_artifact(str(report_path))
 
     logger.info(
-        "Selected threshold=%.6f, validation precision=%.4f, " "recall=%.4f, F1=%.4f.",
+        "Selected threshold=%.6f, validation precision=%.4f, recall=%.4f, F1=%.4f.",
         best_threshold,
         result["validation"]["precision"],
         result["validation"]["recall"],

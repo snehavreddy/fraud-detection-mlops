@@ -18,7 +18,6 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer
 from xgboost import XGBClassifier
@@ -37,10 +36,12 @@ CPU_WORKERS = 4
 
 
 def _split_data(data, source: str, cfg: dict):
-    """Create source-appropriate train, validation and test partitions."""
+    """Create chronological train, validation and test partitions for IEEE-CIS."""
+    if source != "ieee-cis":
+        raise ValueError("Unsupported training source. Only 'ieee-cis' is supported.")
+
     validation_size = cfg["training"]["validation_size"]
     test_size = cfg["training"]["test_size"]
-    random_seed = cfg["project"]["random_seed"]
 
     if validation_size <= 0 or test_size <= 0:
         raise ValueError("Validation and test sizes must both be greater than zero.")
@@ -48,50 +49,20 @@ def _split_data(data, source: str, cfg: dict):
     if validation_size + test_size >= 1:
         raise ValueError("Validation and test sizes must sum to less than 1.")
 
-    if source in {"real", "ieee-cis"}:
-        train, validation, test = chronological_split(
-            data,
-            validation_size=validation_size,
-            test_size=test_size,
-            time_column="TransactionDT",
-        )
-
-        logger.info(
-            "Created chronological splits for source=%s: train=%d, validation=%d, test=%d.",
-            source,
-            len(train),
-            len(validation),
-            len(test),
-        )
-        return train, validation, test
-
-    if source != "synthetic":
-        raise ValueError("Unsupported training source. Use 'synthetic', 'real' or 'ieee-cis'.")
-
-    holdout_size = validation_size + test_size
-
-    train, holdout = train_test_split(
+    train, validation, test = chronological_split(
         data,
-        test_size=holdout_size,
-        stratify=data["isFraud"],
-        random_state=random_seed,
-    )
-
-    relative_test_size = test_size / holdout_size
-
-    validation, test = train_test_split(
-        holdout,
-        test_size=relative_test_size,
-        stratify=holdout["isFraud"],
-        random_state=random_seed,
+        validation_size=validation_size,
+        test_size=test_size,
+        time_column="TransactionDT",
     )
 
     logger.info(
-        "Created stratified random splits for synthetic data: train=%d, validation=%d, test=%d.",
+        "Created chronological IEEE-CIS splits: train=%d, validation=%d, test=%d.",
         len(train),
         len(validation),
         len(test),
     )
+
     return train, validation, test
 
 
@@ -152,7 +123,7 @@ def _select_best_model(results: dict) -> str:
     )
 
 
-def train(source: str = "synthetic") -> dict:
+def train(source: str = "ieee-cis") -> dict:
     """Train candidates, select by validation PR-AUC and test only the winner."""
     configure_logging()
     cfg = load_config()
@@ -175,13 +146,6 @@ def train(source: str = "synthetic") -> dict:
     x_train = feature_frame(train_data)
     x_validation = feature_frame(validation_data)
     x_test = feature_frame(test_data)
-
-    # TransactionDT is useful temporal information in IEEE-CIS.
-    # It is excluded only from the synthetic demonstration dataset.
-    if source == "synthetic":
-        x_train = x_train.drop(columns=["TransactionDT"], errors="ignore")
-        x_validation = x_validation.drop(columns=["TransactionDT"], errors="ignore")
-        x_test = x_test.drop(columns=["TransactionDT"], errors="ignore")
 
     del train_data, validation_data, test_data
     gc.collect()
@@ -267,9 +231,7 @@ def train(source: str = "synthetic") -> dict:
                     "model": name,
                     "source": source,
                     "threshold": threshold,
-                    "split_strategy": (
-                        "chronological" if source in {"real", "ieee-cis"} else "stratified_random"
-                    ),
+                    "split_strategy": "chronological",
                     "cpu_workers": CPU_WORKERS,
                 }
             )
@@ -297,11 +259,8 @@ def train(source: str = "synthetic") -> dict:
             report = {
                 "model": name,
                 "source": source,
-                "synthetic": source == "synthetic",
                 "threshold": threshold,
-                "split_strategy": (
-                    "chronological" if source in {"real", "ieee-cis"} else "stratified_random"
-                ),
+                "split_strategy": "chronological",
                 "validation": validation_metrics,
                 "selected": False,
                 "run_id": run.info.run_id,

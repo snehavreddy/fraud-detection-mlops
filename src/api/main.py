@@ -106,7 +106,6 @@ def model_info():
         return {
             "model": metadata.get("model"),
             "source": metadata.get("source"),
-            "synthetic": metadata.get("synthetic"),
             "threshold": metadata.get("threshold"),
             "run_id": metadata.get("run_id"),
         }
@@ -230,24 +229,23 @@ def summary():
 @app.get("/api/predictions")
 def predictions(limit: int = 50):
     """Return recent stored predictions."""
+    if limit < 1 or limit > 1000:
+        raise HTTPException(400, "Limit must be between 1 and 1000.")
+
     return {
         "items": store.recent(limit),
     }
 
 
-@app.get("/api/monitoring/drift")
-def drift(
-    reference_path: str | None = None,
-    current_path: str | None = None,
-):
-    """Compare explicitly supplied reference/current files when both are provided."""
-    if not reference_path or not current_path:
-        return {
-            "status": "not_run",
-            "reason": ("Provide reference_path and current_path query parameters."),
-        }
+@app.post("/api/monitoring/drift")
+def drift(reference_path: str, current_path: str):
+    """Compare explicitly supplied reference and current datasets."""
+    result = run_drift(reference_path, current_path)
 
-    return run_drift(reference_path, current_path)
+    if result["status"] == "error":
+        raise HTTPException(400, result["reason"])
+
+    return result
 
 
 @app.get("/api/performance")

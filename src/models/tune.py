@@ -127,10 +127,6 @@ def tune(source: str = "ieee-cis", trials: int | None = None) -> dict:
     x_train = feature_frame(train_data)
     x_validation = feature_frame(validation_data)
 
-    if source == "synthetic":
-        x_train = x_train.drop(columns=["TransactionDT"], errors="ignore")
-        x_validation = x_validation.drop(columns=["TransactionDT"], errors="ignore")
-
     del train_data, validation_data
     gc.collect()
 
@@ -207,9 +203,7 @@ def tune(source: str = "ieee-cis", trials: int | None = None) -> dict:
                 "source": source,
                 "trials": trial_count,
                 "random_seed": random_seed,
-                "split_strategy": (
-                    "chronological" if source in {"real", "ieee-cis"} else "stratified_random"
-                ),
+                "split_strategy": "chronological",
                 "optimization_metric": "validation_pr_auc",
                 "scale_pos_weight": scale_pos_weight,
             }

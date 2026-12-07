@@ -9,8 +9,8 @@ from src.data.ingestion import (
 )
 
 
-def test_synthetic_identity_merge_requires_complete_match(tmp_path):
-    """Synthetic transactions must have matching identity records."""
+def test_identity_merge_can_require_complete_match(tmp_path):
+    """Transactions must have matching identity records when complete matching is required."""
 
     transactions = pd.DataFrame(
         {
@@ -39,7 +39,7 @@ def test_synthetic_identity_merge_requires_complete_match(tmp_path):
     assert result["DeviceType"].notna().all()
 
 
-def test_real_identity_merge_preserves_unmatched_transactions(tmp_path):
+def test_identity_merge_preserves_unmatched_transactions(tmp_path):
     """Real transactions without identity matches must remain in the dataset."""
 
     transactions = pd.DataFrame(

@@ -9,11 +9,8 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
-def run_drift(
-    reference_path: str = "data/synthetic/synthetic_transaction.csv",
-    current_path: str = "data/synthetic/synthetic_transaction.csv",
-) -> dict:
-    """Compare datasets and report distribution and missingness changes."""
+def run_drift(reference_path: str, current_path: str) -> dict:
+    """Compare reference and current datasets and report distribution changes."""
     reference_file = Path(reference_path)
     current_file = Path(current_path)
 
