@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Fraud platform
+    folder: Fraud Detection
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
